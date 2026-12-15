@@ -44,10 +44,30 @@ currency and are never summed across markets.
 
 ## Running
 
-```bash
-dbt deps
-dbt build
-```
+1. **Load the source data.** Load the four source tables into the `COMMERCIAL` schema of the `ANALYTICS`
+   database in Snowflake:
+   - `ANALYTICS.COMMERCIAL.CRM_INTERACTIONS`
+   - `ANALYTICS.COMMERCIAL.GEOGRAPHY_MASTER`
+   - `ANALYTICS.COMMERCIAL.PRODUCT_MASTER`
+   - `ANALYTICS.COMMERCIAL.SALES_TRANSACTIONS`
 
-`dbt build` runs every model and test. Two warnings are expected: the enriched relationship tests report
-the 2,000 `G99999` sales rows and the 2,500 `'UNKNOWN'` CRM products, and they fail if those counts grow.
+   `models/source.yml` points to these tables.
+2. **Install packages:**
+   ```bash
+   dbt deps
+   ```
+   This installs `dbt_utils`, which the surrogate key and several tests use.
+3. **Schema macro.** `macros/generate_schema_name.sql` makes every layer build into a schema with
+   exactly its folder's name: `ENRICHED`, `DATA_MODEL` and `DATA_PRODUCTS`. There is no separate command
+   to run: dbt applies the macro automatically during the build and creates the schemas if they don't exist.
+4. **Build models and run tests:**
+   ```bash
+   dbt build
+   ```
+   This builds every model in dependency order (enriched → data model → data products) and runs every test.
+
+With the dbt Cloud CLI on Windows, run `./dbt.exe` instead of `dbt`. Note that the Cloud CLI exits with code
+0 even when tests fail, so check the `Summary:` line at the end of the output.
+
+Two warnings are expected: the enriched relationship tests report the 2,000 `G99999` sales rows and the
+2,500 `'UNKNOWN'` CRM products. They turn into errors if those counts grow.
