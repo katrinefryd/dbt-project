@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: sales_monthly_product_market
+    description: >
+      Monthly product/market sales performance. Grain: one row per month × product × market, only for
+      combinations with at least one sales row. Amounts are in the market's local currency (currency_code)
+      and must never be summed across markets. completed_interactions is the number of completed CRM
+      interactions for the same month × product × market. CRM is aggregated to that grain before the join,
+      so sales rows are never multiplied. It is null for the unknown product, because unknown CRM products
+      and unknown sales products are not the same thing.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['month', 'product_id', 'market_code']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "net_units = gross_units - return_units"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "completed_interactions is null"
+          config:
+            where: "product_id = 'UNKNOWN'"
+    columns:
+      - name: month
+        description: "Sales month (first day of the month)."
+      - name: product_id
+        description: "Product key; 'UNKNOWN' for sales without a known product."
+      - name: product_name
+        description: "Product name from dim_product."
+      - name: therapeutic_area
+        description: "Therapeutic area from dim_product."
+      - name: market_code
+        description: "Market (country) code."
+      - name: currency_code
+        description: "Currency of net_sales_local (one per market)."
+      - name: gross_units
+        description: "Sum of positive units."
+      - name: return_units
+        description: "Returned units, as a positive number (absolute sum of negative units)."
+      - name: net_units
+        description: "gross_units - return_units."
+      - name: net_sales_local
+        description: "Net sales in local currency, returns included."
+      - name: sales_rows
+        description: "Number of fct_sales rows in the group."
+      - name: completed_interactions
+        description: "Completed CRM interactions for the same month × product × market. Null for the unknown product."
