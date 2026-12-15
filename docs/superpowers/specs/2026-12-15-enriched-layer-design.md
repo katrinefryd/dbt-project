@@ -2,7 +2,7 @@
 
 ## Intent
 Build four dbt models, one per source table in `ANALYTICS.COMMERCIAL`. They are a copy of the source
-with only keys and tests added: no derived columns and no cleanup of values. This layer is called
+with keys, tests and one derived column (`is_return`) added, and no cleanup of values. This layer is called
 **enriched**. It is the base the later cleaning and reporting models will build on.
 
 ## What the source data looks like (profiled 2026-12-15)
@@ -23,8 +23,8 @@ with only keys and tests added: no derived columns and no cleanup of values. Thi
 
 ## Non-goals
 - Reporting/aggregate models (a later step).
-- Derived columns (e.g. `is_return`) and cleanup of placeholder values (`'UNKNOWN'`, `'G99999'`).
-  Both were in an earlier draft and were removed: "only keys and tests". They belong to a later layer.
+- Cleanup of placeholder values (`'UNKNOWN'`, `'G99999'`). That belongs to a later layer.
+- Other derived columns beyond `is_return`.
 - Incremental loading (deferred: "a normal table for now").
 - Deciding the business meaning of the duplicate sales IDs or the past-dated `Planned` rows.
 
@@ -51,7 +51,7 @@ with only keys and tests added: no derived columns and no cleanup of values. Thi
 - `models/source.yml` stays as is. Models select from `{{ source('commercial', ...) }}`.
 - Models (all source columns with their names, types and values unchanged):
   - `enriched_sales_transactions`: new `sales_key = generate_surrogate_key(['sales_id','loaded_at'])`
-    as the first column, then all source columns.
+    as the first column, then all source columns, then `is_return` (boolean, `units < 0`).
   - `enriched_crm_interactions`, `enriched_geography_master`, `enriched_product_master`:
     all source columns, nothing added.
 - Tests (in a yml next to the models):
