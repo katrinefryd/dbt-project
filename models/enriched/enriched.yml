@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: enriched_product_master
+    description: "1:1 copy of COMMERCIAL.PRODUCT_MASTER; no known data issues."
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'PRODUCT_MASTER')
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: enriched_geography_master
+    description: "1:1 copy of COMMERCIAL.GEOGRAPHY_MASTER; no known data issues."
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'GEOGRAPHY_MASTER')
+    columns:
+      - name: geography_id
+        data_tests:
+          - unique
+          - not_null
+      - name: market_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['DE', 'FR', 'JP']
+      - name: currency_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR', 'JPY']
