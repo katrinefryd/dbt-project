@@ -85,3 +85,44 @@ models:
         description: "net_units - net_units_last_year."
       - name: units_change_pct
         description: "units_change / net_units_last_year. Null when last year is 0 or null."
+
+  - name: crm_activity_monthly
+    description: >
+      CRM activity trends. Grain: one row per month × market × product × channel, built from
+      fct_crm_interactions only, never joined to sales. Activity means completed interactions. Planned and
+      cancelled interactions are counted separately, and planned interactions dated before the latest CRM
+      month are also counted as stale_planned_interactions. Unknown products ('UNKNOWN', 2,500
+      interactions) are kept as their own product.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['month', 'market_code', 'product_id', 'channel']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "total_interactions = completed_interactions + planned_interactions + cancelled_interactions"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "stale_planned_interactions <= planned_interactions"
+    columns:
+      - name: month
+        description: "Interaction month (first day of the month)."
+      - name: market_code
+        description: "Market (country) code."
+      - name: product_id
+        description: "Product key; 'UNKNOWN' for interactions without a known product."
+      - name: channel
+        description: "Email, In person or Remote."
+      - name: completed_interactions
+        description: "Completed interactions (the activity measure)."
+      - name: planned_interactions
+        description: "Planned interactions, stale ones included."
+      - name: cancelled_interactions
+        description: "Cancelled interactions."
+      - name: stale_planned_interactions
+        description: "Planned interactions in a month before the latest CRM month."
+      - name: total_interactions
+        description: "All interactions in the group."
+      - name: hcps_reached
+        description: >
+          Distinct HCPs with at least one completed interaction in the group. Not additive: do not sum
+          across rows (the same HCP can appear in several rows).

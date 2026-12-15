@@ -1,15 +1,53 @@
-Welcome to your new dbt project!
+# Commercial analytics — dbt project
 
-### Using the starter project
+dbt project on Snowflake that models the `ANALYTICS.COMMERCIAL` source tables (sales transactions, CRM
+interactions, product master, geography master) into three data products.
 
-Try running the following commands:
-- dbt run
-- dbt test
+## Layers
 
+| Layer | Folder | What it holds |
+|---|---|---|
+| Source | `models/source.yml` | The four tables in `ANALYTICS.COMMERCIAL`. |
+| Enriched | `models/enriched/` | One table per source table, with values unchanged. Adds `sales_key` (surrogate key over `sales_id` + `loaded_at`) and `is_return`, and tests that surface known data issues. |
+| Data model | `models/data_model/` | Star schema: `dim_product`, `dim_geography`, `dim_month`, `fct_sales` (one row per sale), `fct_crm_interactions` (one row per interaction). |
+| Data products | `models/data_products/` | The expected outputs, built from the data model only. |
 
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [dbt community](https://getdbt.com/community) to learn from other analytics engineers
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+## Data products
+
+- **`sales_monthly_product_market`**: monthly product/market sales performance. Grain: month × product × market.
+  Reports gross, return and net units, net sales in local currency and completed CRM interactions.
+- **`units_yoy_product_market`**: year-over-year unit comparison over a full grid of months ×
+  product-market pairs, so a month without sales counts as 0.
+- **`crm_activity_monthly`**: CRM activity trends. Grain: month × market × product × channel. Reports
+  completed, planned, cancelled and stale-planned interactions, and HCPs reached.
+
+**No accidental many-to-many joins:** sales and CRM are never joined row to row. CRM is aggregated to
+month × product × market before it meets the sales aggregate, and singular tests in `tests/` check that
+every output adds back up to its fact.
+
+**Currency:** each market has one currency (DE and FR use EUR, JP uses JPY). There is no FX table, so amounts stay in local
+currency and are never summed across markets.
+
+## Decisions on invalid records and revisions
+
+| Case | Rows | Decision |
+|---|---|---|
+| Sales `product_id` is null | 3,000 | Kept. Mapped to the unknown product member `'UNKNOWN'`. |
+| CRM `product_id = 'UNKNOWN'` | 2,500 | Kept. Mapped to the unknown product member `'UNKNOWN'`. |
+| Sales `geography_id = 'G99999'` | 2,000 | Kept. Mapped to the unknown geography member `'UNKNOWN'`. `market_code` from the sales row is valid and used. |
+| Rule behind the three above | — | Any product/geography id that is null or not in its master maps to `'UNKNOWN'`, so future bad ids are handled too. The original ids stay in `fct_sales.source_product_id` / `source_geography_id`. |
+| Negative units/net sales (returns) | 3,500 | Valid. Included in net figures and also reported as return units. |
+| CRM `Planned` dated before the latest CRM month | 63,004 | Not counted as activity. Activity = `Completed`. Planned/cancelled are counted separately, and past-dated planned rows are counted as stale. |
+| Unknown product in sales vs CRM | — | Not matched: `completed_interactions` is null for the unknown product in the sales output. |
+| Duplicate `sales_id` across loads (2026-01-15 vs 2026-02-15) | 3,987 ids | **Not revisions.** The two rows differ in month, market, territory, product and amounts, so they are treated as distinct sales and both are kept (keyed by `sales_key`). |
+| Genuine revisions (a later load repeating a `sales_id` with the same month, market, territory and product) | 0 today | **Detected, not resolved.** A uniqueness test on `fct_sales` fails the build if one appears, so a person decides how to handle it. |
+
+## Running
+
+```bash
+dbt deps
+dbt build
+```
+
+`dbt build` runs every model and test. Two warnings are expected: the enriched relationship tests report
+the 2,000 `G99999` sales rows and the 2,500 `'UNKNOWN'` CRM products, and they fail if those counts grow.
