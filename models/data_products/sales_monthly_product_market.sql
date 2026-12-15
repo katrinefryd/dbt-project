@@ -37,7 +37,7 @@ select
     sales.net_units,
     sales.net_sales_local,
     sales.sales_rows,
-    iff(sales.product_id = 'UNKNOWN', null, coalesce(crm.completed_interactions, 0)) as completed_interactions
+    iff(sales.product_id = '-1', null, coalesce(crm.completed_interactions, 0)) as completed_interactions
 from sales
 left join {{ ref('dim_product') }} as products
     on sales.product_id = products.product_id
@@ -45,4 +45,4 @@ left join crm
     on sales.month = crm.month
     and sales.product_id = crm.product_id
     and sales.market_code = crm.market_code
-    and sales.product_id <> 'UNKNOWN'
+    and sales.product_id <> '-1'

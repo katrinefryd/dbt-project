@@ -91,8 +91,10 @@ schema with the exact name (`DATA_MODEL`, `DATA_PRODUCTS`), via `macros/generate
     sees the original values and two different bad rows are not collapsed into one 'UNKNOWN'.
 - `fct_crm_interactions`: one row per `interaction_id` (500,000 rows, `equal_rowcount`).
   - Columns: `interaction_id, interaction_date, month (date_trunc of interaction_date), market_code,
-    product_id, geography_id, hcp_id, channel, interaction_status, is_stale_planned`.
-  - `is_stale_planned` = status `Planned` and `month` < the latest month in the CRM data.
+    product_id, geography_id, hcp_id, channel, interaction_status`.
+  - The stale-planned rule (status `Planned` and `month` < the latest month in the CRM data) is not in the
+    fact: it is computed in `crm_activity_monthly` (moved there after the build, at the user's request), so
+    the fact holds only what the source recorded.
   - Unknown-member rule as above.
   - Tests: `interaction_id` unique/not_null; `relationships` (error) to the three dims.
 

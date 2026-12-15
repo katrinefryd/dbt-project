@@ -9,8 +9,8 @@ from {{ ref('enriched_product_master') }}
 union all
 
 select
-    'UNKNOWN' as product_id,
-    'Unknown product' as product_name,
-    'Unknown' as therapeutic_area,
-    'Unknown' as brand_family,
+    '-1' as product_id,
+    '-1' as product_name,
+    '-1' as therapeutic_area,
+    '-1' as brand_family,
     null as launch_year

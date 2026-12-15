@@ -20,12 +20,12 @@ models:
           arguments:
             expression: "completed_interactions is null"
           config:
-            where: "product_id = 'UNKNOWN'"
+            where: "product_id = '-1'"
     columns:
       - name: month
         description: "Sales month (first day of the month)."
       - name: product_id
-        description: "Product key; 'UNKNOWN' for sales without a known product."
+        description: "Product key; '-1' for sales without a known product."
       - name: product_name
         description: "Product name from dim_product."
       - name: therapeutic_area
@@ -72,7 +72,7 @@ models:
       - name: month
         description: "Month (first day of the month)."
       - name: product_id
-        description: "Product key ('UNKNOWN' included as its own product)."
+        description: "Product key ('-1' included as its own product)."
       - name: market_code
         description: "Market (country) code."
       - name: net_units
@@ -91,7 +91,7 @@ models:
       CRM activity trends. Grain: one row per month × market × product × channel, built from
       fct_crm_interactions only, never joined to sales. Activity means completed interactions. Planned and
       cancelled interactions are counted separately, and planned interactions dated before the latest CRM
-      month are also counted as stale_planned_interactions. Unknown products ('UNKNOWN', 2,500
+      month are also counted as stale_planned_interactions. Unknown products ('-1', 2,500
       interactions) are kept as their own product.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
@@ -109,7 +109,7 @@ models:
       - name: market_code
         description: "Market (country) code."
       - name: product_id
-        description: "Product key; 'UNKNOWN' for interactions without a known product."
+        description: "Product key; '-1' for interactions without a known product."
       - name: channel
         description: "Email, In person or Remote."
       - name: completed_interactions

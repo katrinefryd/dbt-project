@@ -32,12 +32,12 @@ currency and are never summed across markets.
 
 | Case | Rows | Decision |
 |---|---|---|
-| Sales `product_id` is null | 3,000 | Kept. Mapped to the unknown product member `'UNKNOWN'`. |
-| CRM `product_id = 'UNKNOWN'` | 2,500 | Kept. Mapped to the unknown product member `'UNKNOWN'`. |
-| Sales `geography_id = 'G99999'` | 2,000 | Kept. Mapped to the unknown geography member `'UNKNOWN'`. `market_code` from the sales row is valid and used. |
-| Rule behind the three above | — | Any product/geography id that is null or not in its master maps to `'UNKNOWN'`, so future bad ids are handled too. The original ids stay in `fct_sales.source_product_id` / `source_geography_id`. |
+| Sales `product_id` is null | 3,000 | Kept. Mapped to the unknown product member `'-1'`. |
+| CRM `product_id = 'UNKNOWN'` | 2,500 | Kept. Mapped to the unknown product member `'-1'`. |
+| Sales `geography_id = 'G99999'` | 2,000 | Kept. Mapped to the unknown geography member `'-1'`. `market_code` from the sales row is valid and used. |
+| Rule behind the three above | — | Any product/geography id that is null or not in its master maps to `'-1'`, so future bad ids are handled too. The original ids stay in `fct_sales.source_product_id` / `source_geography_id`. |
 | Negative units/net sales (returns) | 3,500 | Valid. Included in net figures and also reported as return units. |
-| CRM `Planned` dated before the latest CRM month | 63,004 | Not counted as activity. Activity = `Completed`. Planned/cancelled are counted separately, and past-dated planned rows are counted as stale. |
+| CRM `Planned` dated before the latest CRM month | 63,004 | Not counted as activity. Activity = `Completed`. Planned/cancelled are counted separately, and past-dated planned rows are counted as stale. The rule is applied in `crm_activity_monthly`, not in the fact. |
 | Unknown product in sales vs CRM | — | Not matched: `completed_interactions` is null for the unknown product in the sales output. |
 | Duplicate `sales_id` across loads (2026-01-15 vs 2026-02-15) | 3,987 ids | **Not revisions.** The two rows differ in month, market, territory, product and amounts, so they are treated as distinct sales and both are kept (keyed by `sales_key`). |
 | Genuine revisions (a later load repeating a `sales_id` with the same month, market, territory and product) | 0 today | **Detected, not resolved.** A uniqueness test on `fct_sales` fails the build if one appears, so a person decides how to handle it. |
