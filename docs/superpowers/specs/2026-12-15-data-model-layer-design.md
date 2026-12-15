@@ -40,8 +40,8 @@ The structure (dimensions, facts, outputs) should be easy to read, and every joi
 - Silently dropping invalid rows, so that the outputs don't reconcile with the source counts.
 
 ## Approaches considered
-- **Chosen: star schema.** `dim_product`, `dim_geography`, `dim_month`, `fct_sales`, `fct_crm_interactions`,
-  then three output models. Join and unknown-member logic is written once, and the grain is explicit.
+- **Chosen: star schema.** `dim_product`, `dim_geography`, `dim_month`, `fct_sales`, `fct_crm_interactions`
+  (data model layer), then three output models (data products layer). Join and unknown-member logic is written once, and the grain is explicit.
 - Three output models straight off the enriched tables. Rejected: the join and unknown logic would be
   repeated three times, and nothing would be reusable.
 - One wide sales+CRM table. Rejected: that is the many-to-many fan-out the assignment warns about.
@@ -59,10 +59,12 @@ The structure (dimensions, facts, outputs) should be easy to read, and every joi
 | Genuine revisions (a later load repeating a `sales_id` with the same month, market, geography and product) | 0 today | **Detected, not resolved.** A test on `fct_sales` requires `[sales_id, month, market_code, geography_id, product_id]` to be unique (raw ids, before unknown mapping). It passes today. If a genuine revision arrives, the build fails and a person decides how to handle it. No dedup logic is built. |
 
 ## Design
-Folder `models/data_model/`, all `+materialized: table` (one `data_model:` block in `dbt_project.yml`).
-Tests go in `models/data_model/data_model.yml`.
+Two folders, both `+materialized: table` (a `data_model:` and a `data_products:` block in `dbt_project.yml`):
+- `models/data_model/`: dimensions and facts. Tests in `models/data_model/data_model.yml`.
+- `models/data_products/`: the three outputs. They read only from data_model models, never from enriched.
+  Tests in `models/data_products/data_products.yml`.
 
-### Dimensions
+### Dimensions (`models/data_model/`)
 - `dim_product`: one row per `product_id` from `enriched_product_master`, plus one row
   `product_id = 'UNKNOWN'` (name `'Unknown product'`, other attributes `'Unknown'` / null).
   Tests: `product_id` unique, not_null.
@@ -73,7 +75,7 @@ Tests go in `models/data_model/data_model.yml`.
   (2023-01-01 to 2025-12-01), built with `dbt_utils.date_spine`. Columns: `month` (date, first of month),
   `year`, `month_of_year`, `same_month_last_year`. Tests: `month` unique, not_null.
 
-### Facts
+### Facts (`models/data_model/`)
 - `fct_sales`: one row per `sales_key` (1,000,000 rows; same row count as the enriched table, tested with
   `equal_rowcount`).
   - Columns: `sales_key, sales_id, month, market_code, product_id, geography_id, source_product_id,
@@ -92,7 +94,7 @@ Tests go in `models/data_model/data_model.yml`.
   - Unknown-member rule as above.
   - Tests: `interaction_id` unique/not_null; `relationships` (error) to the three dims.
 
-### Outputs
+### Outputs (data products, `models/data_products/`)
 - `sales_monthly_product_market`: one row per month × product × market.
   - Columns:
     - `month, product_id, product_name, therapeutic_area, market_code, currency_code`;
@@ -132,4 +134,4 @@ Tests go in `models/data_model/data_model.yml`.
 - Exact column order and descriptions.
 - Whether the yoy grid includes product × market combinations that never sold (proposal: only those
   that sold at least once in the data).
-- Success = `dbt build --select data_model` with all tests passing and the reconciliation tests green.
+- Success = `dbt build --select data_model data_products` with all tests passing and the reconciliation tests green.
