@@ -132,3 +132,60 @@ models:
         description: "True when units < 0."
       - name: loaded_at
         description: "Date the row was loaded into the source."
+
+  - name: fct_crm_interactions
+    description: >
+      CRM interaction fact. Grain: one row per interaction_id (500,000 rows, same as the enriched table).
+      Decisions on invalid records: product_id 'UNKNOWN' (2,500 rows), or any id not in the master, maps to
+      the unknown product member 'UNKNOWN', and the same rule applies to geography. Activity means
+      interaction_status = 'Completed'. A 'Planned' interaction in a month before the latest CRM month is
+      flagged is_stale_planned (63,004 rows): it should have happened already, so it is not counted as
+      activity.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('enriched_crm_interactions')
+    columns:
+      - name: interaction_id
+        description: "Interaction identifier. Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: interaction_date
+        description: "Date of the interaction."
+      - name: month
+        description: "First day of the interaction's month."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: month
+      - name: market_code
+        description: "Market (country) code."
+      - name: product_id
+        description: "Product key into dim_product; 'UNKNOWN' when the source id is not in the master."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: geography_id
+        description: "Territory key into dim_geography; 'UNKNOWN' when the source id is not in the master."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_id
+      - name: hcp_id
+        description: "Healthcare professional identifier."
+      - name: channel
+        description: "Interaction channel (Email, In person, Remote)."
+      - name: interaction_status
+        description: "Cancelled, Completed or Planned."
+      - name: is_stale_planned
+        description: "True for 'Planned' interactions in a month before the latest month in the CRM data."
+        data_tests:
+          - not_null
