@@ -46,3 +46,42 @@ models:
         description: "Number of fct_sales rows in the group."
       - name: completed_interactions
         description: "Completed CRM interactions for the same month × product × market. Null for the unknown product."
+
+  - name: units_yoy_product_market
+    description: >
+      Year-over-year unit comparison. Grain: one row per month × product × market over a full grid: every
+      month in dim_month × every product-market pair that sold at least once. Months without sales show
+      net_units = 0, so last year's value is always the same calendar month. net_units_last_year is null
+      for 2023 (no earlier data). units_change_pct is null when last year's units are 0 or null. Units are
+      comparable across markets; no currency is involved.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['month', 'product_id', 'market_code']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "net_units_last_year is not null"
+          config:
+            where: "month >= '2024-01-01'"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "net_units_last_year is null"
+          config:
+            where: "month < '2024-01-01'"
+    columns:
+      - name: month
+        description: "Month (first day of the month)."
+      - name: product_id
+        description: "Product key ('UNKNOWN' included as its own product)."
+      - name: market_code
+        description: "Market (country) code."
+      - name: net_units
+        description: "Net units this month (0 when nothing sold)."
+        data_tests:
+          - not_null
+      - name: net_units_last_year
+        description: "Net units in the same month one year earlier. Null for 2023."
+      - name: units_change
+        description: "net_units - net_units_last_year."
+      - name: units_change_pct
+        description: "units_change / net_units_last_year. Null when last year is 0 or null."
