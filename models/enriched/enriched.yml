@@ -88,3 +88,48 @@ models:
                 field: geography_id
               config:
                 severity: warn
+
+  - name: enriched_crm_interactions
+    description: >
+      1:1 copy of COMMERCIAL.CRM_INTERACTIONS. Known data issues, kept as-is: 2,500 rows have the
+      placeholder product_id 'UNKNOWN'; 63,004 rows have status 'Planned' but are dated before Dec 2025.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'CRM_INTERACTIONS')
+    columns:
+      - name: interaction_id
+        data_tests:
+          - unique
+          - not_null
+      - name: market_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['DE', 'FR', 'JP']
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Email', 'In person', 'Remote']
+      - name: interaction_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Cancelled', 'Completed', 'Planned']
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_product_master')
+                field: product_id
+              config:
+                severity: warn
+      - name: geography_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_geography_master')
+                field: geography_id
+              config:
+                severity: warn
