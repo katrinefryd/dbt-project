@@ -1,90 +1,95 @@
 version: 2
 
 models:
-  - name: sales_monthly_product_market
+  - name: sales_trend_market_quarter
     description: >
-      Monthly product/market sales performance. Grain: one row per month × product × market, only for
-      combinations with at least one sales row. Amounts are in the market's local currency (currency_code)
-      and must never be summed across markets. completed_interactions is the number of completed CRM
-      interactions for the same month × product × market. CRM is aggregated to that grain before the join,
-      so sales rows are never multiplied. It is null for the unknown product, because unknown CRM products
-      and unknown sales products are not the same thing.
+      Q1: units and local-currency sales over time by market. One row per quarter × market.
+      Never sum net_sales_local across markets.
     columns:
-      - name: month
-        description: "Sales month (first day of the month)."
+      - name: quarter_start
+        description: "First day of the quarter."
+      - name: year
+        description: "Calendar year."
+      - name: quarter
+        description: "Quarter number, 1-4."
+      - name: market_code
+        description: "Market code."
+      - name: currency_code
+        description: "Currency of net_sales_local."
+      - name: net_units
+        description: "Net units (returns included)."
+      - name: net_sales_local
+        description: "Net sales in local currency."
+      - name: net_price_per_unit_local
+        description: "net_sales_local / net_units."
+
+  - name: sales_product_market_year
+    description: >
+      Q1: units and local-currency sales over time by product and market. One row per year × product ×
+      market. Never sum net_sales_local across markets.
+    columns:
+      - name: year
+        description: "Calendar year."
       - name: product_id
         description: "Product key; '-1' for sales without a known product."
       - name: product_name
-        description: "Product name from dim_product."
-      - name: therapeutic_area
-        description: "Therapeutic area from dim_product."
+        description: "Product name."
       - name: market_code
-        description: "Market (country) code."
+        description: "Market code."
       - name: currency_code
-        description: "Currency of net_sales_local (one per market)."
-      - name: gross_units
-        description: "Sum of positive units."
-      - name: return_units
-        description: "Returned units, as a positive number (absolute sum of negative units)."
+        description: "Currency of net_sales_local."
       - name: net_units
-        description: "gross_units - return_units."
+        description: "Net units (returns included)."
       - name: net_sales_local
-        description: "Net sales in local currency, returns included."
-      - name: sales_rows
-        description: "Number of fct_sales rows in the group."
-      - name: completed_interactions
-        description: "Completed CRM interactions for the same month × product × market. Null for the unknown product."
+        description: "Net sales in local currency."
+      - name: net_units_prior_year
+        description: "Net units in the previous year. Null for the first year."
+      - name: unit_growth_pct
+        description: "Unit growth vs the previous year, as a fraction (0.1 = +10%)."
 
-  - name: units_yoy_product_market
+  - name: product_unit_growth_yoy
     description: >
-      Year-over-year unit comparison. Grain: one row per month × product × market over a full grid: every
-      month in dim_month × every product-market pair that sold at least once. Months without sales show
-      net_units = 0, so last year's value is always the same calendar month. net_units_last_year is null
-      for 2023 (no earlier data). units_change_pct is null when last year's units are 0 or null. Units are
-      comparable across markets; no currency is involved.
+      Q2: year-on-year unit growth and decline by product, all markets combined (units only, no currency).
+      One row per year × product. The unknown product ('-1') is excluded.
     columns:
-      - name: month
-        description: "Month (first day of the month)."
+      - name: year
+        description: "Calendar year."
       - name: product_id
-        description: "Product key ('-1' included as its own product)."
-      - name: market_code
-        description: "Market (country) code."
+        description: "Product key."
+      - name: product_name
+        description: "Product name."
       - name: net_units
-        description: "Net units this month (0 when nothing sold)."
-      - name: net_units_last_year
-        description: "Net units in the same month one year earlier. Null for 2023."
-      - name: units_change
-        description: "net_units - net_units_last_year."
-      - name: units_change_pct
-        description: "units_change / net_units_last_year. Null when last year is 0 or null."
+        description: "Net units this year, all markets."
+      - name: net_units_prior_year
+        description: "Net units in the previous year. Null for the first year."
+      - name: yoy_unit_growth_pct
+        description: "Unit growth vs the previous year, as a fraction (0.1 = +10%)."
+      - name: growth_rank
+        description: "1 = strongest growth that year. Null without a prior year."
+      - name: decline_rank
+        description: "1 = steepest decline that year. Null without a prior year."
 
-  - name: crm_activity_monthly
+  - name: crm_vs_sales_market_year
     description: >
-      CRM activity trends. Grain: one row per month × market × product × channel, built from
-      fct_crm_interactions only, never joined to sales. Activity means completed interactions. Planned and
-      cancelled interactions are counted separately, and planned interactions dated before the latest CRM
-      month are also counted as stale_planned_interactions. Unknown products ('-1', 2,500
-      interactions) are kept as their own product.
+      Q3: completed CRM interactions alongside sales. One row per year × market. Descriptive only: it shows
+      how the two vary together, not causal impact. Sales and CRM are aggregated to month × product × market
+      before joining. The unknown product ('-1') is excluded. Never sum net_sales_local across markets.
     columns:
-      - name: month
-        description: "Interaction month (first day of the month)."
+      - name: year
+        description: "Calendar year."
       - name: market_code
-        description: "Market (country) code."
-      - name: product_id
-        description: "Product key; '-1' for interactions without a known product."
-      - name: channel
-        description: "Email, In person or Remote."
+        description: "Market code."
+      - name: currency_code
+        description: "Currency of net_sales_local."
       - name: completed_interactions
-        description: "Completed interactions (the activity measure)."
-      - name: planned_interactions
-        description: "Planned interactions, stale ones included."
-      - name: cancelled_interactions
-        description: "Cancelled interactions."
-      - name: stale_planned_interactions
-        description: "Planned interactions in a month before the latest CRM month."
-      - name: total_interactions
-        description: "All interactions in the group."
-      - name: hcps_reached
+        description: "Completed CRM interactions."
+      - name: net_units
+        description: "Net units."
+      - name: net_sales_local
+        description: "Net sales in local currency."
+      - name: units_per_completed_interaction
+        description: "net_units / completed_interactions."
+      - name: corr_units_completed_interactions
         description: >
-          Distinct HCPs with at least one completed interaction in the group. Not additive: do not sum
-          across rows (the same HCP can appear in several rows).
+          Correlation of net units with completed interactions across the month × product rows of that year
+          and market. Association only, not causation.
