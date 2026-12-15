@@ -1,9 +1,9 @@
 # Enriched layer — design
 
 ## Intent
-Build four dbt models, one per source table in `ANALYTICS.COMMERCIAL`, that clean the raw data and add
-keys, tests and one derived column. This layer is called **enriched**. It is the base the later
-reporting models will build on.
+Build four dbt models, one per source table in `ANALYTICS.COMMERCIAL`. They are a copy of the source
+with only keys and tests added: no derived columns and no cleanup of values. This layer is called
+**enriched**. It is the base the later cleaning and reporting models will build on.
 
 ## What the source data looks like (profiled 2026-12-15)
 - `SALES_TRANSACTIONS` (1,000,000 rows): 3,987 `SALES_ID`s appear twice. That comes from a second
@@ -19,10 +19,12 @@ reporting models will build on.
 ## Goals
 - One model per source table in `models/enriched/`, built as plain tables.
 - Every sales row keeps its own unique key. No sales rows are dropped.
-- Data issues are made visible and testable, not hidden.
+- Source columns and values are kept as they are. Data issues are surfaced by tests, not fixed.
 
 ## Non-goals
 - Reporting/aggregate models (a later step).
+- Derived columns (e.g. `is_return`) and cleanup of placeholder values (`'UNKNOWN'`, `'G99999'`).
+  Both were in an earlier draft and were removed: "only keys and tests". They belong to a later layer.
 - Incremental loading (deferred: "a normal table for now").
 - Deciding the business meaning of the duplicate sales IDs or the past-dated `Planned` rows.
 
@@ -47,20 +49,19 @@ reporting models will build on.
 - `dbt_project.yml`: replace the `example:` block with `enriched: +materialized: table`.
 - Delete `models/example/`.
 - `models/source.yml` stays as is. Models select from `{{ source('commercial', ...) }}`.
-- Models (column names lowercase, types unchanged):
-  - `enriched_sales_transactions`:
-    - new `sales_key = generate_surrogate_key(['sales_id','loaded_at'])` as the first column;
-    - `geography_id = 'G99999'` becomes null;
-    - new `is_return` boolean (`units < 0`).
-  - `enriched_crm_interactions`: `product_id = 'UNKNOWN'` becomes null.
-  - `enriched_geography_master`, `enriched_product_master`: rename and select only.
+- Models (all source columns with their names, types and values unchanged):
+  - `enriched_sales_transactions`: new `sales_key = generate_surrogate_key(['sales_id','loaded_at'])`
+    as the first column, then all source columns.
+  - `enriched_crm_interactions`, `enriched_geography_master`, `enriched_product_master`:
+    all source columns, nothing added.
 - Tests (in a yml next to the models):
   - sales:
     - `sales_key` unique + not_null;
     - `dbt_utils.unique_combination_of_columns` on `[sales_id, loaded_at]`.
   - crm / geography / product: their ID unique + not_null.
-  - `relationships` from sales and crm `product_id` / `geography_id` to the two master models
-    (nulls are ignored).
+  - `relationships` from sales and crm `product_id` / `geography_id` to the two master models,
+    with `severity: warn`. The placeholders remain, so these are expected to warn on 2,500 crm rows
+    (`'UNKNOWN'`) and 2,000 sales rows (`'G99999'`). Nulls are ignored.
   - `accepted_values`:
     - `market_code` (DE, FR, JP);
     - `currency_code` (EUR, JPY);
@@ -69,5 +70,6 @@ reporting models will build on.
 - Model descriptions record the known data issues above, including the past-dated `Planned` rows.
 
 ## Left to the builder
-- Exact column order apart from `sales_key` first; description wording.
-- Success = `dbt build --select enriched` passes all models and tests.
+- Description wording.
+- Success = `dbt build --select enriched` builds all models, all error-level tests pass, and the two
+  relationship tests warn with exactly the counts above.
