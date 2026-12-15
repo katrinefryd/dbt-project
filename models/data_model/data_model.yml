@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: dim_product
+    description: >
+      Product dimension. Grain: one row per product_id. All products from enriched_product_master plus
+      one unknown member (product_id = 'UNKNOWN') for facts whose product id is missing or not in the master.
+    columns:
+      - name: product_id
+        description: "Product identifier. 'UNKNOWN' is the unknown member."
+        data_tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Product name. 'Unknown product' for the unknown member."
+      - name: therapeutic_area
+        description: "Therapeutic area. 'Unknown' for the unknown member."
+      - name: brand_family
+        description: "Brand family. 'Unknown' for the unknown member."
+      - name: launch_year
+        description: "Launch year. Null for the unknown member."
+
+  - name: dim_geography
+    description: >
+      Geography (territory) dimension. Grain: one row per geography_id. All territories from
+      enriched_geography_master plus one unknown member (geography_id = 'UNKNOWN'). The unknown member has
+      no market or currency, because unknown territories occur in every market.
+    columns:
+      - name: geography_id
+        description: "Territory identifier. 'UNKNOWN' is the unknown member."
+        data_tests:
+          - unique
+          - not_null
+      - name: market_code
+        description: "Market (country) code. Null for the unknown member."
+      - name: region_name
+        description: "Region name. 'Unknown' for the unknown member."
+      - name: territory_name
+        description: "Territory name. 'Unknown' for the unknown member."
+      - name: currency_code
+        description: "Local currency of the market. Null for the unknown member."
+
+  - name: dim_month
+    description: >
+      Month dimension. Grain: one row per calendar month, from the earliest to the latest month found in
+      sales and CRM data.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "same_month_last_year = dateadd(month, -12, month)"
+    columns:
+      - name: month
+        description: "First day of the month."
+        data_tests:
+          - unique
+          - not_null
+      - name: year
+        description: "Calendar year."
+      - name: month_of_year
+        description: "Month number, 1-12."
+      - name: same_month_last_year
+        description: "The same month one year earlier; used for year-over-year joins."
