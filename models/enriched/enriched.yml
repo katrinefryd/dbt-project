@@ -79,7 +79,9 @@ models:
                 to: ref('enriched_product_master')
                 field: product_id
               config:
-                severity: warn
+                severity: error
+                warn_if: ">0"
+                error_if: ">0"
       - name: geography_id
         data_tests:
           - relationships:
@@ -87,7 +89,9 @@ models:
                 to: ref('enriched_geography_master')
                 field: geography_id
               config:
-                severity: warn
+                severity: error
+                warn_if: ">0"
+                error_if: ">2000"
 
   - name: enriched_crm_interactions
     description: >
@@ -124,7 +128,9 @@ models:
                 to: ref('enriched_product_master')
                 field: product_id
               config:
-                severity: warn
+                severity: error
+                warn_if: ">0"
+                error_if: ">2500"
       - name: geography_id
         data_tests:
           - relationships:
@@ -132,4 +138,6 @@ models:
                 to: ref('enriched_geography_master')
                 field: geography_id
               config:
-                severity: warn
+                severity: error
+                warn_if: ">0"
+                error_if: ">0"
