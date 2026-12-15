@@ -9,9 +9,18 @@ models:
             compare_model: source('commercial', 'PRODUCT_MASTER')
     columns:
       - name: product_id
+        description: "Product identifier (e.g. P0001). Primary key."
         data_tests:
           - unique
           - not_null
+      - name: product_name
+        description: "Product name."
+      - name: therapeutic_area
+        description: "Therapeutic area (Neurology, Psychiatry, Rare Neurological Disorders)."
+      - name: brand_family
+        description: "Brand family the product belongs to."
+      - name: launch_year
+        description: "Year the product was launched."
 
   - name: enriched_geography_master
     description: "1:1 copy of COMMERCIAL.GEOGRAPHY_MASTER; no known data issues."
@@ -21,15 +30,22 @@ models:
             compare_model: source('commercial', 'GEOGRAPHY_MASTER')
     columns:
       - name: geography_id
+        description: "Territory identifier (e.g. G00001). Primary key."
         data_tests:
           - unique
           - not_null
       - name: market_code
+        description: "Market (country) code."
         data_tests:
           - accepted_values:
               arguments:
                 values: ['DE', 'FR', 'JP']
+      - name: region_name
+        description: "Region the territory belongs to."
+      - name: territory_name
+        description: "Territory name."
       - name: currency_code
+        description: "Local currency of the market."
         data_tests:
           - accepted_values:
               arguments:
@@ -54,35 +70,22 @@ models:
             expression: "is_return = (units < 0)"
     columns:
       - name: sales_key
-        description: "Surrogate key: generate_surrogate_key(['sales_id', 'loaded_at'])."
+        description: "Surrogate key: generate_surrogate_key(['sales_id', 'loaded_at']). Primary key."
         data_tests:
           - unique
           - not_null
-      - name: is_return
-        description: "True when units < 0."
-        data_tests:
-          - not_null
+      - name: sales_id
+        description: "Source sales identifier. Not unique on its own: some IDs appear in two loads."
+      - name: month
+        description: "Sales month (always the first day of the month)."
       - name: market_code
+        description: "Market (country) code."
         data_tests:
           - accepted_values:
               arguments:
                 values: ['DE', 'FR', 'JP']
-      - name: currency_code
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['EUR', 'JPY']
-      - name: product_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('enriched_product_master')
-                field: product_id
-              config:
-                severity: error
-                warn_if: ">0"
-                error_if: ">0"
       - name: geography_id
+        description: "Territory identifier. 2,000 rows have the placeholder 'G99999'."
         data_tests:
           - relationships:
               arguments:
@@ -92,6 +95,33 @@ models:
                 severity: error
                 warn_if: ">0"
                 error_if: ">2000"
+      - name: product_id
+        description: "Product identifier. Null on 3,000 rows."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_product_master')
+                field: product_id
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">0"
+      - name: units
+        description: "Units sold. Negative for returns."
+      - name: net_sales_local
+        description: "Net sales in local currency (currency_code). Negative for returns."
+      - name: currency_code
+        description: "Currency of net_sales_local."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR', 'JPY']
+      - name: loaded_at
+        description: "Date the row was loaded into the source (2026-01-15 or 2026-02-15)."
+      - name: is_return
+        description: "True when units < 0."
+        data_tests:
+          - not_null
 
   - name: enriched_crm_interactions
     description: >
@@ -103,35 +133,20 @@ models:
             compare_model: source('commercial', 'CRM_INTERACTIONS')
     columns:
       - name: interaction_id
+        description: "Interaction identifier (e.g. C0000001). Primary key."
         data_tests:
           - unique
           - not_null
+      - name: interaction_date
+        description: "Date of the interaction."
       - name: market_code
+        description: "Market (country) code."
         data_tests:
           - accepted_values:
               arguments:
                 values: ['DE', 'FR', 'JP']
-      - name: channel
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['Email', 'In person', 'Remote']
-      - name: interaction_status
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['Cancelled', 'Completed', 'Planned']
-      - name: product_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('enriched_product_master')
-                field: product_id
-              config:
-                severity: error
-                warn_if: ">0"
-                error_if: ">2500"
       - name: geography_id
+        description: "Territory identifier."
         data_tests:
           - relationships:
               arguments:
@@ -141,3 +156,28 @@ models:
                 severity: error
                 warn_if: ">0"
                 error_if: ">0"
+      - name: product_id
+        description: "Product identifier. 2,500 rows have the placeholder 'UNKNOWN'."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_product_master')
+                field: product_id
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">2500"
+      - name: hcp_id
+        description: "Healthcare professional identifier."
+      - name: channel
+        description: "Interaction channel."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Email', 'In person', 'Remote']
+      - name: interaction_status
+        description: "Interaction status."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Cancelled', 'Completed', 'Planned']
