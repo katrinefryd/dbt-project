@@ -22,8 +22,8 @@ interactions, product master, geography master) into three data products.
   completed, planned, cancelled and stale-planned interactions, and HCPs reached.
 
 **No accidental many-to-many joins:** sales and CRM are never joined row to row. CRM is aggregated to
-month × product × market before it meets the sales aggregate, and singular tests in `tests/` check that
-every output adds back up to its fact.
+month × product × market before it meets the sales aggregate. The data model tests guarantee one row
+per dimension key and that every fact row joins, so joins to dimensions cannot multiply rows.
 
 **Currency:** each market has one currency (DE and FR use EUR, JP uses JPY). There is no FX table, so amounts stay in local
 currency and are never summed across markets.

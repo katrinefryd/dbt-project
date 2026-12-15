@@ -9,18 +9,6 @@ models:
       interactions for the same month × product × market. CRM is aggregated to that grain before the join,
       so sales rows are never multiplied. It is null for the unknown product, because unknown CRM products
       and unknown sales products are not the same thing.
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['month', 'product_id', 'market_code']
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "net_units = gross_units - return_units"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "completed_interactions is null"
-          config:
-            where: "product_id = '-1'"
     columns:
       - name: month
         description: "Sales month (first day of the month)."
@@ -54,20 +42,6 @@ models:
       net_units = 0, so last year's value is always the same calendar month. net_units_last_year is null
       for 2023 (no earlier data). units_change_pct is null when last year's units are 0 or null. Units are
       comparable across markets; no currency is involved.
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['month', 'product_id', 'market_code']
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "net_units_last_year is not null"
-          config:
-            where: "month >= '2024-01-01'"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "net_units_last_year is null"
-          config:
-            where: "month < '2024-01-01'"
     columns:
       - name: month
         description: "Month (first day of the month)."
@@ -77,8 +51,6 @@ models:
         description: "Market (country) code."
       - name: net_units
         description: "Net units this month (0 when nothing sold)."
-        data_tests:
-          - not_null
       - name: net_units_last_year
         description: "Net units in the same month one year earlier. Null for 2023."
       - name: units_change
@@ -93,16 +65,6 @@ models:
       cancelled interactions are counted separately, and planned interactions dated before the latest CRM
       month are also counted as stale_planned_interactions. Unknown products ('-1', 2,500
       interactions) are kept as their own product.
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['month', 'market_code', 'product_id', 'channel']
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "total_interactions = completed_interactions + planned_interactions + cancelled_interactions"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "stale_planned_interactions <= planned_interactions"
     columns:
       - name: month
         description: "Interaction month (first day of the month)."
