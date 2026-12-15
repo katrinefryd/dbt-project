@@ -34,3 +34,57 @@ models:
           - accepted_values:
               arguments:
                 values: ['EUR', 'JPY']
+
+  - name: enriched_sales_transactions
+    description: >
+      Copy of COMMERCIAL.SALES_TRANSACTIONS with a surrogate key (sales_key over sales_id + loaded_at)
+      and an is_return flag. Known data issues, kept as-is: 3,987 sales_ids appear twice because the
+      2026-02-15 load reused IDs from the 2026-01-15 load with different contents; 3,000 rows have a
+      null product_id; 2,000 rows have the placeholder geography_id 'G99999'; 3,500 rows are returns
+      (negative units and net_sales_local).
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'SALES_TRANSACTIONS')
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['sales_id', 'loaded_at']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_return = (units < 0)"
+    columns:
+      - name: sales_key
+        description: "Surrogate key: generate_surrogate_key(['sales_id', 'loaded_at'])."
+        data_tests:
+          - unique
+          - not_null
+      - name: is_return
+        description: "True when units < 0."
+        data_tests:
+          - not_null
+      - name: market_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['DE', 'FR', 'JP']
+      - name: currency_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR', 'JPY']
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_product_master')
+                field: product_id
+              config:
+                severity: warn
+      - name: geography_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_geography_master')
+                field: geography_id
+              config:
+                severity: warn
