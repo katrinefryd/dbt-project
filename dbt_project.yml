@@ -35,8 +35,7 @@ clean-targets:         # directories to be removed by `dbt clean`
 
 models:
   my_new_project:
-    # Applies to all files under models/example/
-    example:
+    enriched:
       +materialized: table
 dbt-cloud:
     project-id: 70506183185771

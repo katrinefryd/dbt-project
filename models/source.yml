@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: commercial
+    database: ANALYTICS
+    schema: COMMERCIAL
+    tables:
+      - name: CRM_INTERACTIONS
+      - name: GEOGRAPHY_MASTER
+      - name: PRODUCT_MASTER
+      - name: SALES_TRANSACTIONS
