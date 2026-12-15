@@ -59,7 +59,9 @@ The structure (dimensions, facts, outputs) should be easy to read, and every joi
 | Genuine revisions (a later load repeating a `sales_id` with the same month, market, geography and product) | 0 today | **Detected, not resolved.** A test on `fct_sales` requires `[sales_id, month, market_code, geography_id, product_id]` to be unique (raw ids, before unknown mapping). It passes today. If a genuine revision arrives, the build fails and a person decides how to handle it. No dedup logic is built. |
 
 ## Design
-Two folders, both `+materialized: table` (a `data_model:` and a `data_products:` block in `dbt_project.yml`):
+Two folders (a `data_model:` and a `data_products:` block in `dbt_project.yml`). Data model models are tables;
+data products are views (changed after the build, at the user's request). Each folder builds into its own
+schema with the exact name (`DATA_MODEL`, `DATA_PRODUCTS`), via `macros/generate_schema_name.sql`:
 - `models/data_model/`: dimensions and facts. Tests in `models/data_model/data_model.yml`.
 - `models/data_products/`: the three outputs. They read only from data_model models, never from enriched.
   Tests in `models/data_products/data_products.yml`.

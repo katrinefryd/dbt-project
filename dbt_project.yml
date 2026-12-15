@@ -42,7 +42,7 @@ models:
       +materialized: table
       +schema: data_model
     data_products:
-      +materialized: table
+      +materialized: view
       +schema: data_products
 dbt-cloud:
     project-id: 70506183185771
