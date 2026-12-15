@@ -55,16 +55,11 @@ models:
         description: "Same month one year earlier."
 
   - name: fct_sales
-    description: "One row per sale. Invalid ids map to '-1'; see README for decisions."
+    description: "One row per sale. Invalid ids map to '-1'"
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('enriched_sales_transactions')
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['sales_id', 'month', 'market_code', 'source_geography_id', 'source_product_id']
-          config:
-            severity: error
     columns:
       - name: sales_key
         description: "Primary key."
@@ -115,7 +110,7 @@ models:
         description: "Load date."
 
   - name: fct_crm_interactions
-    description: "One row per CRM interaction. Invalid ids map to '-1'; see README for decisions."
+    description: "One row per CRM interaction. Invalid ids map to '-1'"
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:

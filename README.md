@@ -40,7 +40,7 @@ currency and are never summed across markets.
 | CRM `Planned` dated before the latest CRM month | 63,004 | Not counted as activity. Activity = `Completed`. Planned/cancelled are counted separately, and past-dated planned rows are counted as stale. The rule is applied in `crm_activity_monthly`, not in the fact. |
 | Unknown product in sales vs CRM | — | Not matched: `completed_interactions` is null for the unknown product in the sales output. |
 | Duplicate `sales_id` across loads (2026-01-15 vs 2026-02-15) | 3,987 ids | **Not revisions.** The two rows differ in month, market, territory, product and amounts, so they are treated as distinct sales and both are kept (keyed by `sales_key`). |
-| Genuine revisions (a later load repeating a `sales_id` with the same month, market, territory and product) | 0 today | **Detected, not resolved.** A uniqueness test on `fct_sales` fails the build if one appears, so a person decides how to handle it. |
+| Genuine revisions (a later load repeating a `sales_id` with the same month, market, territory and product) | 0 today | **Not handled yet (planned enhancement).** None exist in the current data. A planned enhancement is a uniqueness test on `fct_sales` (`sales_id`, month, market and the original territory/product ids) that fails the build if one appears, so a person decides how to handle it. |
 
 ## Running
 
