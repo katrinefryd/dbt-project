@@ -1,15 +1,19 @@
-Welcome to your new dbt project!
+# Commercial analytics — dbt project
 
-### Using the starter project
+dbt project on Snowflake that models the `ANALYTICS.COMMERCIAL` source tables (sales transactions, CRM
+interactions, product master, geography master) into three data products.
 
-Try running the following commands:
-- dbt run
-- dbt test
+## Layers
 
+| Layer | Folder | What it holds |
+|---|---|---|
+| Source | `models/source.yml` | The four tables in `ANALYTICS.COMMERCIAL`. |
+| Enriched | `models/enriched/` | One table per source table, with values unchanged. Adds `sales_key` (surrogate key over `sales_id` + `loaded_at`) and `is_return`, and tests that surface known data issues. |
+| Data model | `models/data_model/` | Star schema: `dim_product`, `dim_geography`, `dim_month`, `fct_sales` (one row per sale), `fct_crm_interactions` (one row per interaction). |
+| Data products | `models/data_products/` | The expected outputs, built from the data model only. |
 
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [dbt community](https://getdbt.com/community) to learn from other analytics engineers
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+## Running
+
+1. Load the four source tables into `ANALYTICS.COMMERCIAL` in Snowflake.
+2. Run `dbt deps`.
+3. Run `dbt build`. Each layer builds into its own schema (`ENRICHED`, `DATA_MODEL`, `DATA_PRODUCTS`).

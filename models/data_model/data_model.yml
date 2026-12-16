@@ -1,0 +1,157 @@
+version: 2
+
+models:
+  - name: dim_product
+    description: "One row per product, plus an unknown member ('-1')."
+    columns:
+      - name: product_id
+        description: "Product key."
+        data_tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Product name."
+      - name: therapeutic_area
+        description: "Therapeutic area."
+      - name: brand_family
+        description: "Brand family."
+      - name: launch_year
+        description: "Launch year."
+
+  - name: dim_geography
+    description: "One row per territory, plus an unknown member ('-1')."
+    columns:
+      - name: geography_id
+        description: "Territory key."
+        data_tests:
+          - unique
+          - not_null
+      - name: market_code
+        description: "Market code."
+      - name: region_name
+        description: "Region name."
+      - name: territory_name
+        description: "Territory name."
+      - name: currency_code
+        description: "Local currency."
+
+  - name: dim_month
+    description: "One row per month covered by sales and CRM data."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "same_month_last_year = dateadd(month, -12, month)"
+    columns:
+      - name: month
+        description: "First day of the month."
+        data_tests:
+          - unique
+          - not_null
+      - name: year
+        description: "Calendar year."
+      - name: month_of_year
+        description: "Month number, 1-12."
+      - name: same_month_last_year
+        description: "Same month one year earlier."
+
+  - name: fct_sales
+    description: "One row per sale. Invalid ids map to '-1'"
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('enriched_sales_transactions')
+    columns:
+      - name: sales_key
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: sales_id
+        description: "Source sales id (not unique)."
+      - name: month
+        description: "Sales month."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: month
+      - name: market_code
+        description: "Market code."
+      - name: product_id
+        description: "Key to dim_product."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: geography_id
+        description: "Key to dim_geography."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_id
+      - name: source_product_id
+        description: "Original product id."
+      - name: source_geography_id
+        description: "Original territory id."
+      - name: units
+        description: "Units sold. Negative for returns."
+      - name: net_sales_local
+        description: "Net sales in local currency."
+      - name: currency_code
+        description: "Currency code."
+      - name: is_return
+        description: "True when units < 0."
+      - name: loaded_at
+        description: "Load date."
+
+  - name: fct_crm_interactions
+    description: "One row per CRM interaction. Invalid ids map to '-1'"
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('enriched_crm_interactions')
+    columns:
+      - name: interaction_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: interaction_date
+        description: "Date of the interaction."
+      - name: month
+        description: "Interaction month."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: month
+      - name: market_code
+        description: "Market code."
+      - name: product_id
+        description: "Key to dim_product."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: geography_id
+        description: "Key to dim_geography."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_id
+      - name: hcp_id
+        description: "HCP id."
+      - name: channel
+        description: "Interaction channel."
+      - name: interaction_status
+        description: "Interaction status."

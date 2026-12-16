@@ -1,0 +1,179 @@
+version: 2
+
+models:
+  - name: enriched_product_master
+    description: "1:1 copy of COMMERCIAL.PRODUCT_MASTER; no known data issues."
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'PRODUCT_MASTER')
+    columns:
+      - name: product_id
+        description: "Product identifier (e.g. P0001). Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Product name."
+      - name: therapeutic_area
+        description: "Therapeutic area (Neurology, Psychiatry, Rare Neurological Disorders)."
+      - name: brand_family
+        description: "Brand family the product belongs to."
+      - name: launch_year
+        description: "Year the product was launched."
+
+  - name: enriched_geography_master
+    description: "1:1 copy of COMMERCIAL.GEOGRAPHY_MASTER; no known data issues."
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'GEOGRAPHY_MASTER')
+    columns:
+      - name: geography_id
+        description: "Territory identifier (e.g. G00001). Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: market_code
+        description: "Market (country) code."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['DE', 'FR', 'JP']
+      - name: region_name
+        description: "Region the territory belongs to."
+      - name: territory_name
+        description: "Territory name."
+      - name: currency_code
+        description: "Local currency of the market."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR', 'JPY']
+
+  - name: enriched_sales_transactions
+    description: >
+      Copy of COMMERCIAL.SALES_TRANSACTIONS with a surrogate key (sales_key over sales_id + loaded_at)
+      and an is_return flag. Known data issues, kept as-is: 3,987 sales_ids appear twice because the
+      2026-02-15 load reused IDs from the 2026-01-15 load with different contents; 3,000 rows have a
+      null product_id; 2,000 rows have the placeholder geography_id 'G99999'; 3,500 rows are returns
+      (negative units and net_sales_local).
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'SALES_TRANSACTIONS')
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['sales_id', 'loaded_at']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_return = (units < 0)"
+    columns:
+      - name: sales_key
+        description: "Surrogate key: generate_surrogate_key(['sales_id', 'loaded_at']). Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: sales_id
+        description: "Source sales identifier. Not unique on its own: some IDs appear in two loads."
+      - name: month
+        description: "Sales month (always the first day of the month)."
+      - name: market_code
+        description: "Market (country) code."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['DE', 'FR', 'JP']
+      - name: geography_id
+        description: "Territory identifier. 2,000 rows have the placeholder 'G99999'."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_geography_master')
+                field: geography_id
+              config:
+                severity: error
+                error_if: ">2000"
+      - name: product_id
+        description: "Product identifier. Null on 3,000 rows."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_product_master')
+                field: product_id
+              config:
+                severity: error
+                error_if: ">0"
+      - name: units
+        description: "Units sold. Negative for returns."
+      - name: net_sales_local
+        description: "Net sales in local currency. Negative for returns."
+      - name: currency_code
+        description: "Currency of net_sales_local."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR', 'JPY']
+      - name: loaded_at
+        description: "Date the row was loaded into the source."
+      - name: is_return
+        description: "True when units < 0."
+        data_tests:
+          - not_null
+
+  - name: enriched_crm_interactions
+    description: >
+      1:1 copy of COMMERCIAL.CRM_INTERACTIONS. Known data issues: 2,500 rows have the
+      placeholder product_id 'UNKNOWN'; 63,004 rows have status 'Planned' but are dated before Dec 2025.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('commercial', 'CRM_INTERACTIONS')
+    columns:
+      - name: interaction_id
+        description: "Interaction identifier. Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: interaction_date
+        description: "Date of the interaction."
+      - name: market_code
+        description: "Market (country) code."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['DE', 'FR', 'JP']
+      - name: geography_id
+        description: "Territory identifier."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_geography_master')
+                field: geography_id
+              config:
+                severity: error
+                error_if: ">0"
+      - name: product_id
+        description: "Product identifier. 2,500 rows have the placeholder 'UNKNOWN'."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('enriched_product_master')
+                field: product_id
+              config:
+                severity: error
+                error_if: ">2500"
+      - name: hcp_id
+        description: "Healthcare professional identifier."
+      - name: channel
+        description: "Interaction channel."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Email', 'In person', 'Remote']
+      - name: interaction_status
+        description: "Interaction status."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Cancelled', 'Completed', 'Planned']
