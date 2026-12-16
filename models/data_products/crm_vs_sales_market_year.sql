@@ -10,7 +10,7 @@ with sales as (
         sum(net_sales_local) as net_sales_local
     from {{ ref('fct_sales') }}
     where product_id <> '-1'
-    group by all
+    group by month, product_id, market_code, currency_code
 ),
 
 crm as (
@@ -22,7 +22,7 @@ crm as (
     from {{ ref('fct_crm_interactions') }}
     where interaction_status = 'Completed'
         and product_id <> '-1'
-    group by all
+    group by month, product_id, market_code
 ),
 
 monthly as (
@@ -35,9 +35,9 @@ monthly as (
         coalesce(crm.completed_interactions, 0) as completed_interactions
     from sales
     left join crm
-        on crm.month = sales.month
-        and crm.product_id = sales.product_id
-        and crm.market_code = sales.market_code
+        on sales.month = crm.month
+        and sales.product_id = crm.product_id
+        and sales.market_code = crm.market_code
 )
 
 select
@@ -49,4 +49,4 @@ select
     sum(net_sales_local) as net_sales_local,
     sum(net_units) / nullif(sum(completed_interactions), 0) as units_per_completed_interaction
 from monthly
-group by all
+group by year, market_code, currency_code

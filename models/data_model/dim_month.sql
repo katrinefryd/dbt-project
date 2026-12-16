@@ -9,7 +9,7 @@ with spine as (
 ),
 
 data_months as (
-    select month as month from {{ ref('enriched_sales_transactions') }}
+    select month from {{ ref('enriched_sales_transactions') }}
     union all
     select date_trunc('month', interaction_date) from {{ ref('enriched_crm_interactions') }}
 ),

@@ -1,7 +1,19 @@
 {{ config(materialized='table') }}
 
 with sales as (
-    select * from {{ ref('enriched_sales_transactions') }}
+    select
+        sales_key,
+        sales_id,
+        month,
+        market_code,
+        geography_id,
+        product_id,
+        units,
+        net_sales_local,
+        currency_code,
+        is_return,
+        loaded_at
+    from {{ ref('enriched_sales_transactions') }}
 ),
 
 products as (

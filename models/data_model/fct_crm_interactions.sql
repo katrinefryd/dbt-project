@@ -2,8 +2,15 @@
 
 with crm as (
     select
-        *,
-        cast(date_trunc('month', interaction_date) as date) as month
+        interaction_id,
+        interaction_date,
+        cast(date_trunc('month', interaction_date) as date) as month,
+        market_code,
+        geography_id,
+        product_id,
+        hcp_id,
+        channel,
+        interaction_status
     from {{ ref('enriched_crm_interactions') }}
 ),
 

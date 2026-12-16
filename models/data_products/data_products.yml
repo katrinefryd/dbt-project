@@ -2,9 +2,7 @@ version: 2
 
 models:
   - name: sales_trend_market_quarter
-    description: >
-      Q1: units and local-currency sales over time by market. One row per quarter × market.
-      Never sum net_sales_local across markets.
+    description: "Net units and net sales in local currency per quarter and market."
     columns:
       - name: quarter_start
         description: "First day of the quarter."
@@ -22,9 +20,7 @@ models:
         description: "Net sales in local currency."
 
   - name: sales_product_market_year
-    description: >
-      Q1: units and local-currency sales over time by product and market. One row per year × product ×
-      market. Never sum net_sales_local across markets.
+    description: "Net units and net sales in local currency per year, product and market, with unit growth compared with the same months of the previous year."
     columns:
       - name: year
         description: "Calendar year."
@@ -36,19 +32,19 @@ models:
         description: "Market code."
       - name: currency_code
         description: "Currency of net_sales_local."
+      - name: months_compared
+        description: "Months of the year with sales; fewer than 12 for a partly loaded year."
       - name: net_units
         description: "Net units (returns included)."
       - name: net_sales_local
         description: "Net sales in local currency."
       - name: net_units_prior_year
-        description: "Net units in the previous year. Null for the first year."
+        description: "Net units in the same months of the previous year. Null for the first year."
       - name: unit_growth_pct
         description: "Unit growth vs the previous year, as a fraction (0.1 = +10%)."
 
   - name: product_unit_growth_yoy
-    description: >
-      Q2: year-on-year unit growth and decline by product, all markets combined (units only, no currency).
-      One row per year × product. The unknown product ('-1') is excluded.
+    description: "Net units per year and product across all markets, with unit growth compared with the same months of the previous year. Excludes the unknown product ('-1')."
     columns:
       - name: year
         description: "Calendar year."
@@ -56,18 +52,17 @@ models:
         description: "Product key."
       - name: product_name
         description: "Product name."
+      - name: months_compared
+        description: "Months of the year with sales; fewer than 12 for a partly loaded year."
       - name: net_units
         description: "Net units this year, all markets."
       - name: net_units_prior_year
-        description: "Net units in the previous year. Null for the first year."
+        description: "Net units in the same months of the previous year. Null for the first year."
       - name: yoy_unit_growth_pct
         description: "Unit growth vs the previous year, as a fraction (0.1 = +10%)."
 
   - name: crm_vs_sales_market_year
-    description: >
-      Q3: completed CRM interactions alongside sales. One row per year × market. Descriptive only: it shows
-      how the two vary together, not causal impact. Sales and CRM are aggregated to month × product × market
-      before joining. The unknown product ('-1') is excluded. Never sum net_sales_local across markets.
+    description: "Completed CRM interactions, net units and net sales in local currency per year and market, with units per completed interaction. Excludes the unknown product ('-1')."
     columns:
       - name: year
         description: "Calendar year."

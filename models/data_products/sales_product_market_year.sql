@@ -1,31 +1,46 @@
 {{ config(materialized='view') }}
 
-with yearly as (
+with monthly as (
     select
-        year(month) as year,
+        month,
         product_id,
         market_code,
         currency_code,
         sum(units) as net_units,
         sum(net_sales_local) as net_sales_local
     from {{ ref('fct_sales') }}
-    group by all
+    group by month, product_id, market_code, currency_code
+),
+
+yearly as (
+    select
+        year(cur.month) as year,
+        cur.product_id,
+        cur.market_code,
+        cur.currency_code,
+        count(cur.month) as months_compared,
+        sum(cur.net_units) as net_units,
+        sum(cur.net_sales_local) as net_sales_local,
+        sum(prior.net_units) as net_units_prior_year
+    from monthly as cur
+    left join monthly as prior
+        on cur.product_id = prior.product_id
+        and cur.market_code = prior.market_code
+        and dateadd(year, -1, cur.month) = prior.month
+    group by year, cur.product_id, cur.market_code, cur.currency_code
 )
 
 select
-    cur.year,
-    cur.product_id,
+    yearly.year,
+    yearly.product_id,
     products.product_name,
-    cur.market_code,
-    cur.currency_code,
-    cur.net_units,
-    cur.net_sales_local,
-    prior.net_units as net_units_prior_year,
-    (cur.net_units - prior.net_units) / nullif(prior.net_units, 0) as unit_growth_pct
-from yearly as cur
-left join yearly as prior
-    on prior.year = cur.year - 1
-    and prior.product_id = cur.product_id
-    and prior.market_code = cur.market_code
+    yearly.market_code,
+    yearly.currency_code,
+    yearly.months_compared,
+    yearly.net_units,
+    yearly.net_sales_local,
+    yearly.net_units_prior_year,
+    (yearly.net_units - yearly.net_units_prior_year) / nullif(yearly.net_units_prior_year, 0) as unit_growth_pct
+from yearly
 left join {{ ref('dim_product') }} as products
-    on products.product_id = cur.product_id
+    on yearly.product_id = products.product_id

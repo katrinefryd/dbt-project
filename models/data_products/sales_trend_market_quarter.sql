@@ -9,4 +9,4 @@ select
     sum(units) as net_units,
     sum(net_sales_local) as net_sales_local
 from {{ ref('fct_sales') }}
-group by all
+group by quarter_start, year, quarter, market_code, currency_code
