@@ -1,7 +1,5 @@
--- Q3: how completed CRM interactions vary alongside sales. Descriptive only: no causal claim.
--- Grain: one row per year × market. Sales stay in local currency; never sum across markets.
--- Sales and CRM are each aggregated to month × product × market BEFORE joining, so no rows multiply.
--- The unknown product ('-1') is excluded: its CRM activity and sales cannot be matched.
+{{ config(materialized='view') }}
+
 with sales as (
     select
         month,

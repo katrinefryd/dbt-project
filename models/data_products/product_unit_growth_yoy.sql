@@ -1,6 +1,5 @@
--- Q2: which products have the strongest year-on-year unit growth or decline.
--- Grain: one row per year × product, all markets combined (units are additive; no currency involved).
--- The unknown product ('-1') is excluded.
+{{ config(materialized='view') }}
+
 with yearly as (
     select
         year(month) as year,

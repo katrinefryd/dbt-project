@@ -1,5 +1,5 @@
--- Q1: how units and local-currency sales change over time, by market.
--- Grain: one row per quarter × market. Sales stay in local currency; never sum across markets.
+{{ config(materialized='view') }}
+
 select
     cast(date_trunc('quarter', month) as date) as quarter_start,
     year(month) as year,

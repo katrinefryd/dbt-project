@@ -1,5 +1,5 @@
--- Q1: how units and local-currency sales change over time, by product and market.
--- Grain: one row per year × product × market. Sales stay in local currency; never sum across markets.
+{{ config(materialized='view') }}
+
 with yearly as (
     select
         year(month) as year,
