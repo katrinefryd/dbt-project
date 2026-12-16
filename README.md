@@ -20,8 +20,8 @@ One view per question:
 |---|---|---|
 | 1. How do units and local-currency sales change over time by market and product? | `sales_trend_market_quarter` | quarter × market |
 | | `sales_product_market_year` | year × product × market, with unit growth vs prior year |
-| 2. Which products have the strongest year-on-year unit growth or decline? | `product_unit_growth_yoy` | year × product (all markets; units only), with growth and decline ranks |
-| 3. How do completed CRM interactions vary alongside sales? | `crm_vs_sales_market_year` | year × market, with units per completed interaction and their correlation |
+| 2. Which products have the strongest year-on-year unit growth or decline? | `product_unit_growth_yoy` | year × product (all markets; units only), with YoY unit growth |
+| 3. How do completed CRM interactions vary alongside sales? | `crm_vs_sales_market_year` | year × market, with units per completed interaction |
 
 ## Running
 

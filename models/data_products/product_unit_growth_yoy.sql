@@ -29,11 +29,7 @@ select
     products.product_name,
     growth.net_units,
     growth.net_units_prior_year,
-    growth.yoy_unit_growth_pct,
-    iff(growth.yoy_unit_growth_pct is null, null,
-        rank() over (partition by growth.year order by growth.yoy_unit_growth_pct desc nulls last)) as growth_rank,
-    iff(growth.yoy_unit_growth_pct is null, null,
-        rank() over (partition by growth.year order by growth.yoy_unit_growth_pct asc nulls last)) as decline_rank
+    growth.yoy_unit_growth_pct
 from growth
 left join {{ ref('dim_product') }} as products
     on products.product_id = growth.product_id

@@ -7,7 +7,6 @@ select
     market_code,
     currency_code,
     sum(units) as net_units,
-    sum(net_sales_local) as net_sales_local,
-    sum(net_sales_local) / nullif(sum(units), 0) as net_price_per_unit_local
+    sum(net_sales_local) as net_sales_local
 from {{ ref('fct_sales') }}
 group by all

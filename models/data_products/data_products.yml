@@ -20,8 +20,6 @@ models:
         description: "Net units (returns included)."
       - name: net_sales_local
         description: "Net sales in local currency."
-      - name: net_price_per_unit_local
-        description: "net_sales_local / net_units."
 
   - name: sales_product_market_year
     description: >
@@ -64,10 +62,6 @@ models:
         description: "Net units in the previous year. Null for the first year."
       - name: yoy_unit_growth_pct
         description: "Unit growth vs the previous year, as a fraction (0.1 = +10%)."
-      - name: growth_rank
-        description: "1 = strongest growth that year. Null without a prior year."
-      - name: decline_rank
-        description: "1 = steepest decline that year. Null without a prior year."
 
   - name: crm_vs_sales_market_year
     description: >
@@ -89,7 +83,3 @@ models:
         description: "Net sales in local currency."
       - name: units_per_completed_interaction
         description: "net_units / completed_interactions."
-      - name: corr_units_completed_interactions
-        description: >
-          Correlation of net units with completed interactions across the month × product rows of that year
-          and market. Association only, not causation.

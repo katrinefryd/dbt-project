@@ -47,7 +47,6 @@ select
     sum(completed_interactions) as completed_interactions,
     sum(net_units) as net_units,
     sum(net_sales_local) as net_sales_local,
-    sum(net_units) / nullif(sum(completed_interactions), 0) as units_per_completed_interaction,
-    corr(net_units, completed_interactions) as corr_units_completed_interactions
+    sum(net_units) / nullif(sum(completed_interactions), 0) as units_per_completed_interaction
 from monthly
 group by all
