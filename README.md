@@ -12,17 +12,6 @@ interactions, product master, geography master) into three data products.
 | Data model | `models/data_model/` | Star schema: `dim_product`, `dim_geography`, `dim_month`, `fct_sales` (one row per sale), `fct_crm_interactions` (one row per interaction). |
 | Data products | `models/data_products/` | The expected outputs, built from the data model only. |
 
-## Data products
-
-One view per question:
-
-| Question | View | Grain |
-|---|---|---|
-| 1. How do units and local-currency sales change over time by market and product? | `sales_trend_market_quarter` | quarter × market |
-| | `sales_product_market_year` | year × product × market, with unit growth vs prior year |
-| 2. Which products have the strongest year-on-year unit growth or decline? | `product_unit_growth_yoy` | year × product (all markets; units only), with YoY unit growth |
-| 3. How do completed CRM interactions vary alongside sales? | `crm_vs_sales_market_year` | year × market, with units per completed interaction |
-
 ## Running
 
 1. Load the four source tables into `ANALYTICS.COMMERCIAL` in Snowflake.
