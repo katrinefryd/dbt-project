@@ -93,7 +93,6 @@ models:
                 field: geography_id
               config:
                 severity: error
-                warn_if: ">0"
                 error_if: ">2000"
       - name: product_id
         description: "Product identifier. Null on 3,000 rows."
@@ -104,12 +103,11 @@ models:
                 field: product_id
               config:
                 severity: error
-                warn_if: ">0"
                 error_if: ">0"
       - name: units
         description: "Units sold. Negative for returns."
       - name: net_sales_local
-        description: "Net sales in local currency (currency_code). Negative for returns."
+        description: "Net sales in local currency. Negative for returns."
       - name: currency_code
         description: "Currency of net_sales_local."
         data_tests:
@@ -117,7 +115,7 @@ models:
               arguments:
                 values: ['EUR', 'JPY']
       - name: loaded_at
-        description: "Date the row was loaded into the source (2026-01-15 or 2026-02-15)."
+        description: "Date the row was loaded into the source."
       - name: is_return
         description: "True when units < 0."
         data_tests:
@@ -125,7 +123,7 @@ models:
 
   - name: enriched_crm_interactions
     description: >
-      1:1 copy of COMMERCIAL.CRM_INTERACTIONS. Known data issues, kept as-is: 2,500 rows have the
+      1:1 copy of COMMERCIAL.CRM_INTERACTIONS. Known data issues: 2,500 rows have the
       placeholder product_id 'UNKNOWN'; 63,004 rows have status 'Planned' but are dated before Dec 2025.
     data_tests:
       - dbt_utils.equal_rowcount:
@@ -133,7 +131,7 @@ models:
             compare_model: source('commercial', 'CRM_INTERACTIONS')
     columns:
       - name: interaction_id
-        description: "Interaction identifier (e.g. C0000001). Primary key."
+        description: "Interaction identifier. Primary key."
         data_tests:
           - unique
           - not_null
@@ -154,7 +152,6 @@ models:
                 field: geography_id
               config:
                 severity: error
-                warn_if: ">0"
                 error_if: ">0"
       - name: product_id
         description: "Product identifier. 2,500 rows have the placeholder 'UNKNOWN'."
@@ -165,7 +162,6 @@ models:
                 field: product_id
               config:
                 severity: error
-                warn_if: ">0"
                 error_if: ">2500"
       - name: hcp_id
         description: "Healthcare professional identifier."

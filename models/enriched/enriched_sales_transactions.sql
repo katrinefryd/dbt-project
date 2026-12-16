@@ -1,3 +1,5 @@
+{{ config(materialized='table') }}
+
 select
     {{ dbt_utils.generate_surrogate_key(['sales_id', 'loaded_at']) }} as sales_key,
     sales_id,

@@ -1,3 +1,5 @@
+{{ config(materialized='table') }}
+
 select
     interaction_id,
     interaction_date,

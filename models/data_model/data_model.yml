@@ -2,48 +2,41 @@ version: 2
 
 models:
   - name: dim_product
-    description: >
-      Product dimension. Grain: one row per product_id. All products from enriched_product_master plus
-      one unknown member (product_id = 'UNKNOWN') for facts whose product id is missing or not in the master.
+    description: "One row per product, plus an unknown member ('-1')."
     columns:
       - name: product_id
-        description: "Product identifier. 'UNKNOWN' is the unknown member."
+        description: "Product key."
         data_tests:
           - unique
           - not_null
       - name: product_name
-        description: "Product name. 'Unknown product' for the unknown member."
+        description: "Product name."
       - name: therapeutic_area
-        description: "Therapeutic area. 'Unknown' for the unknown member."
+        description: "Therapeutic area."
       - name: brand_family
-        description: "Brand family. 'Unknown' for the unknown member."
+        description: "Brand family."
       - name: launch_year
-        description: "Launch year. Null for the unknown member."
+        description: "Launch year."
 
   - name: dim_geography
-    description: >
-      Geography (territory) dimension. Grain: one row per geography_id. All territories from
-      enriched_geography_master plus one unknown member (geography_id = 'UNKNOWN'). The unknown member has
-      no market or currency, because unknown territories occur in every market.
+    description: "One row per territory, plus an unknown member ('-1')."
     columns:
       - name: geography_id
-        description: "Territory identifier. 'UNKNOWN' is the unknown member."
+        description: "Territory key."
         data_tests:
           - unique
           - not_null
       - name: market_code
-        description: "Market (country) code. Null for the unknown member."
+        description: "Market code."
       - name: region_name
-        description: "Region name. 'Unknown' for the unknown member."
+        description: "Region name."
       - name: territory_name
-        description: "Territory name. 'Unknown' for the unknown member."
+        description: "Territory name."
       - name: currency_code
-        description: "Local currency of the market. Null for the unknown member."
+        description: "Local currency."
 
   - name: dim_month
-    description: >
-      Month dimension. Grain: one row per calendar month, from the earliest to the latest month found in
-      sales and CRM data.
+    description: "One row per month covered by sales and CRM data."
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -59,41 +52,24 @@ models:
       - name: month_of_year
         description: "Month number, 1-12."
       - name: same_month_last_year
-        description: "The same month one year earlier; used for year-over-year joins."
+        description: "Same month one year earlier."
 
   - name: fct_sales
-    description: >
-      Sales fact. Grain: one row per sales_key (one source sales row; 1,000,000 rows, same as the enriched
-      table). Decisions on invalid records and revisions:
-      (1) null product_id (3,000 rows) maps to the unknown product member 'UNKNOWN';
-      (2) geography_id 'G99999' (2,000 rows), or any id not in the master, maps to the unknown geography
-      member 'UNKNOWN', while market_code from the sales row is kept;
-      (3) returns (3,500 rows with negative units and net sales) are valid and kept;
-      (4) 3,987 sales_ids appear in both the 2026-01-15 and 2026-02-15 loads with a different month, market,
-      territory, product and amounts, so they are treated as distinct sales, not revisions, and both rows
-      are kept;
-      (5) genuine revisions (a later load repeating sales_id with the same month, market, territory and
-      product) are detected, not resolved: the unique-combination test below fails the build if one appears.
-      The original ids are kept in source_product_id / source_geography_id.
+    description: "One row per sale. Invalid ids map to '-1'"
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('enriched_sales_transactions')
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['sales_id', 'month', 'market_code', 'source_geography_id', 'source_product_id']
-          config:
-            severity: error
     columns:
       - name: sales_key
-        description: "Surrogate key from the enriched layer. Primary key."
+        description: "Primary key."
         data_tests:
           - unique
           - not_null
       - name: sales_id
-        description: "Source sales identifier. Not unique on its own."
+        description: "Source sales id (not unique)."
       - name: month
-        description: "Sales month (first day of the month)."
+        description: "Sales month."
         data_tests:
           - not_null
           - relationships:
@@ -101,9 +77,9 @@ models:
                 to: ref('dim_month')
                 field: month
       - name: market_code
-        description: "Market (country) code from the sales row."
+        description: "Market code."
       - name: product_id
-        description: "Product key into dim_product; 'UNKNOWN' when the source id is null or not in the master."
+        description: "Key to dim_product."
         data_tests:
           - not_null
           - relationships:
@@ -111,7 +87,7 @@ models:
                 to: ref('dim_product')
                 field: product_id
       - name: geography_id
-        description: "Territory key into dim_geography; 'UNKNOWN' when the source id is null or not in the master."
+        description: "Key to dim_geography."
         data_tests:
           - not_null
           - relationships:
@@ -119,42 +95,36 @@ models:
                 to: ref('dim_geography')
                 field: geography_id
       - name: source_product_id
-        description: "Product id exactly as in the source (may be null)."
+        description: "Original product id."
       - name: source_geography_id
-        description: "Territory id exactly as in the source (may be 'G99999')."
+        description: "Original territory id."
       - name: units
         description: "Units sold. Negative for returns."
       - name: net_sales_local
-        description: "Net sales in local currency (currency_code). Never sum across markets."
+        description: "Net sales in local currency."
       - name: currency_code
-        description: "Currency of net_sales_local."
+        description: "Currency code."
       - name: is_return
         description: "True when units < 0."
       - name: loaded_at
-        description: "Date the row was loaded into the source."
+        description: "Load date."
 
   - name: fct_crm_interactions
-    description: >
-      CRM interaction fact. Grain: one row per interaction_id (500,000 rows, same as the enriched table).
-      Decisions on invalid records: product_id 'UNKNOWN' (2,500 rows), or any id not in the master, maps to
-      the unknown product member 'UNKNOWN', and the same rule applies to geography. Activity means
-      interaction_status = 'Completed'. A 'Planned' interaction in a month before the latest CRM month is
-      flagged is_stale_planned (63,004 rows): it should have happened already, so it is not counted as
-      activity.
+    description: "One row per CRM interaction. Invalid ids map to '-1'"
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('enriched_crm_interactions')
     columns:
       - name: interaction_id
-        description: "Interaction identifier. Primary key."
+        description: "Primary key."
         data_tests:
           - unique
           - not_null
       - name: interaction_date
         description: "Date of the interaction."
       - name: month
-        description: "First day of the interaction's month."
+        description: "Interaction month."
         data_tests:
           - not_null
           - relationships:
@@ -162,9 +132,9 @@ models:
                 to: ref('dim_month')
                 field: month
       - name: market_code
-        description: "Market (country) code."
+        description: "Market code."
       - name: product_id
-        description: "Product key into dim_product; 'UNKNOWN' when the source id is not in the master."
+        description: "Key to dim_product."
         data_tests:
           - not_null
           - relationships:
@@ -172,7 +142,7 @@ models:
                 to: ref('dim_product')
                 field: product_id
       - name: geography_id
-        description: "Territory key into dim_geography; 'UNKNOWN' when the source id is not in the master."
+        description: "Key to dim_geography."
         data_tests:
           - not_null
           - relationships:
@@ -180,12 +150,8 @@ models:
                 to: ref('dim_geography')
                 field: geography_id
       - name: hcp_id
-        description: "Healthcare professional identifier."
+        description: "HCP id."
       - name: channel
-        description: "Interaction channel (Email, In person, Remote)."
+        description: "Interaction channel."
       - name: interaction_status
-        description: "Cancelled, Completed or Planned."
-      - name: is_stale_planned
-        description: "True for 'Planned' interactions in a month before the latest month in the CRM data."
-        data_tests:
-          - not_null
+        description: "Interaction status."

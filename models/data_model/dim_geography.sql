@@ -1,3 +1,5 @@
+{{ config(materialized='table') }}
+
 select
     geography_id,
     market_code,
@@ -9,8 +11,8 @@ from {{ ref('enriched_geography_master') }}
 union all
 
 select
-    'UNKNOWN' as geography_id,
+    '-1' as geography_id,
     null as market_code,
-    'Unknown' as region_name,
-    'Unknown' as territory_name,
+    '-1' as region_name,
+    '-1' as territory_name,
     null as currency_code

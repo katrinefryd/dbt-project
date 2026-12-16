@@ -1,5 +1,19 @@
+{{ config(materialized='table') }}
+
 with sales as (
-    select * from {{ ref('enriched_sales_transactions') }}
+    select
+        sales_key,
+        sales_id,
+        month,
+        market_code,
+        geography_id,
+        product_id,
+        units,
+        net_sales_local,
+        currency_code,
+        is_return,
+        loaded_at
+    from {{ ref('enriched_sales_transactions') }}
 ),
 
 products as (
@@ -15,8 +29,8 @@ select
     sales.sales_id,
     sales.month,
     sales.market_code,
-    coalesce(products.product_id, 'UNKNOWN') as product_id,
-    coalesce(geographies.geography_id, 'UNKNOWN') as geography_id,
+    coalesce(products.product_id, '-1') as product_id,
+    coalesce(geographies.geography_id, '-1') as geography_id,
     sales.product_id as source_product_id,
     sales.geography_id as source_geography_id,
     sales.units,
